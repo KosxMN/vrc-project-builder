@@ -1,10 +1,14 @@
 use super::data::*;
 use super::resolve::*;
 use super::unitypackage::*;
+use include_dir::{include_dir, Dir};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+
+/// Embedded Unity project template (shipped inside the exe — no external folder needed).
+static TEMPLATE: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/template");
 
 /// Result of a successful project build.
 #[derive(Debug)]
@@ -16,13 +20,29 @@ pub struct BuildResult {
     pub warnings: Vec<String>,
 }
 
+/// Write the embedded template skeleton into a project directory.
+fn write_embedded_template(proj: &Path) -> Result<(), String> {
+    for file in TEMPLATE.files() {
+        let dest = proj.join(file.path());
+        if let Some(parent) = dest.parent() {
+            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        fs::write(&dest, file.contents()).map_err(|e| format!("{}: {}", file.path().display(), e))?;
+    }
+    // Also create empty dirs that the template has (for .gitkeep-style entries)
+    for dir in TEMPLATE.dirs() {
+        fs::create_dir_all(proj.join(dir.path())).ok();
+    }
+    Ok(())
+}
+
 /// Assemble a complete, upload-ready VRChat avatar project.
 pub fn build_project(
     output_base: &Path,
     project_name: &str,
     unitypackage_paths: &[PathBuf],
     selected_packages: &[CachedPackage],
-    template_dir: &Path,
+    _template_dir: &Path,
     overwrite: bool,
     unity_version: Option<&str>,
 ) -> Result<BuildResult, String> {
@@ -38,20 +58,8 @@ pub fn build_project(
     let proj = output_base.join(&safe_name);
     fs::create_dir_all(&proj).map_err(|e| format!("Cannot create project dir: {}", e))?;
 
-    // 1) Project skeleton from template (ProjectSettings + manifests)
-    let ps_src = template_dir.join("ProjectSettings");
-    let ps_dst = proj.join("ProjectSettings");
-    copy_dir_recursive(&ps_src, &ps_dst)?;
-
-    fs::create_dir_all(proj.join("Packages")).ok();
-    let manifest_src = template_dir.join("Packages").join("manifest.json");
-    if manifest_src.is_file() {
-        fs::copy(&manifest_src, proj.join("Packages").join("manifest.json")).ok();
-    }
-    let gitignore_src = template_dir.join("Packages").join(".gitignore");
-    if gitignore_src.is_file() {
-        fs::copy(&gitignore_src, proj.join("Packages").join(".gitignore")).ok();
-    }
+    // 1) Project skeleton from EMBEDDED template (no external folder needed)
+    write_embedded_template(&proj)?;
 
     // 1.5) Ensure Assets/ folder exists (Unity requires it; without it the project is invalid)
     fs::create_dir_all(proj.join("Assets")).ok();
