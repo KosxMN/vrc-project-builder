@@ -920,6 +920,16 @@ clicking 'Open in Unity' requires Unity Hub for proper licensing.".to_string()
                         }
                     });
 
+                if Self::card_button(ui, "🔍 Scan", p) {
+                    // Re-scan for installed Unity versions
+                    self.installed_unity_versions = list_installed_unity_versions();
+                    let count = self.installed_unity_versions.len();
+                    if count > 0 && !self.installed_unity_versions.contains(&self.unity_version) {
+                        self.unity_version = self.installed_unity_versions[0].clone();
+                    }
+                    self.log_lines.push(format!("· Scan complete: found {} Unity version(s).", count));
+                }
+
                 if Self::card_button(ui, "Unity folders", p) {
                     // Open folder picker to register a Unity install root
                     if let Some(folder) = rfd::FileDialog::new()
