@@ -1,5 +1,5 @@
 [package]
-name = "project_builder"
+name = "vrc_project_builder"
 version = "1.0.0"
 edition = "2021"
 
@@ -19,6 +19,10 @@ rfd = "0.15"
 image = { version = "0.25", default-features = false, features = ["png"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 include_dir = "0.7"
+
+[[bin]]
+name = "VRCProjectBuilder"
+path = "src/main.rs"
 
 [profile.release]
 opt-level = 2

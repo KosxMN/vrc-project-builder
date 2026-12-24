@@ -1,4 +1,4 @@
-# Unity Builder
+# VRC Project Builder
 
 A fast, native Windows app that turns `.unitypackage` avatar files into ready-to-upload VRChat avatar Unity projects — built in Rust with [egui](https://github.com/emilk/egui).
 
@@ -26,27 +26,27 @@ No manual Unity setup. No VCC required. One click → upload-ready project.
 
 ### Option A: Installer (recommended)
 
-Download `ProjectBuilderSetup-1.0.0.exe` from the releases page and run it. Per-user install, no admin required. Creates Start Menu + optional Desktop shortcut.
+Download `VRCProjectBuilderSetup-1.0.0.exe` from the releases page and run it. Per-user install, no admin required. Creates Start Menu + optional Desktop shortcut.
 
 ### Option B: Portable
 
-Download `project_builder.exe`, place it in any folder **alongside** a `template/` directory, and double-click to run.
+Download `VRCProjectBuilder.exe`, place it in any folder **alongside** a `template/` directory, and double-click to run.
 
 ## Building from source
 
 ```bash
 # Requires Rust (rustup) + Visual Studio Build Tools on Windows
-git clone https://github.com/KosxMN/unity-builder.git
+git clone https://github.com/KosxMN/vrc-project-builder.git
 cd unity-builder
 cargo build --release
-# → target/release/project_builder.exe
+# → target/release/VRCProjectBuilder.exe
 ```
 
 To build the installer (requires [Inno Setup](https://jrsoftware.org/isinfo.php)):
 
 ```bash
 ISCC installer\ProjectBuilder.iss
-# → dist\ProjectBuilderSetup-1.0.0.exe
+# → dist\VRCProjectBuilderSetup-1.0.0.exe
 ```
 
 ## Data locations

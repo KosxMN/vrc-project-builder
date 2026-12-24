@@ -2895,27 +2895,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
 
 [[package]]
-name = "project_builder"
-version = "1.0.0"
-dependencies = [
- "chrono",
- "dirs",
- "eframe",
- "egui",
- "egui_extras",
- "flate2",
- "image",
- "include_dir",
- "open",
- "rfd",
- "serde",
- "serde_json",
- "tar",
- "ureq",
- "zip",
-]
-
-[[package]]
 name = "pxfm"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3974,6 +3953,27 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+
+[[package]]
+name = "vrc_project_builder"
+version = "1.0.0"
+dependencies = [
+ "chrono",
+ "dirs",
+ "eframe",
+ "egui",
+ "egui_extras",
+ "flate2",
+ "image",
+ "include_dir",
+ "open",
+ "rfd",
+ "serde",
+ "serde_json",
+ "tar",
+ "ureq",
+ "zip",
+]
 
 [[package]]
 name = "wasi"

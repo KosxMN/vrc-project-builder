@@ -10,10 +10,10 @@
 ; touch it, so projects and the package cache survive uninstall.
 ; ---------------------------------------------------------------------------
 
-#define MyAppName "Project Builder"
+#define MyAppName "VRC Project Builder"
 #define MyAppVersion "1.0.0"
 #define MyAppPublisher "KosxMN"
-#define MyAppExeName "project_builder.exe"
+#define MyAppExeName "VRCProjectBuilder.exe"
 #define MyAppId "{{A7E3F2B1-4C8D-4E9A-B6F5-1D2E3F4A5B6C}"
 
 [Setup]
@@ -29,7 +29,7 @@ SetupIconFile=..\icon.ico
 LicenseFile=..\LICENSE
 UninstallDisplayIcon={app}\{#MyAppExeName}
 OutputDir=..\dist
-OutputBaseFilename=ProjectBuilderSetup-{#MyAppVersion}
+OutputBaseFilename=VRCProjectBuilderSetup-{#MyAppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

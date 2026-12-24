@@ -13,7 +13,7 @@ fn main() -> eframe::Result<()> {
     };
 
     eframe::run_native(
-        "Project Builder",
+        "VRC Project Builder",
         options,
         Box::new(|cc| Ok(Box::new(gui::App::new(cc)))),
     )
