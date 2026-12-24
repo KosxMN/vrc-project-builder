@@ -129,6 +129,7 @@ enum GuiMsg {
     BuildDone(BuildResult),
     BuildError(String),
     OnlineLoaded(Vec<String>),
+    UpdateAvailable(String, String), // (latest_version, download_url)
 }
 
 #[derive(PartialEq, Clone, Copy)]
@@ -163,6 +164,10 @@ pub struct App {
     // Confirmation dialogs
     pub confirm_delete_idx: Option<usize>,   // project index pending deletion
     pub confirm_overwrite_name: Option<String>, // project name pending overwrite
+
+    // Auto-update state
+    pub update_version: Option<String>,      // latest version if newer than current
+    pub update_url: Option<String>,          // download URL for the setup exe
 
     // Log / build state
     pub log_lines: Vec<String>,
@@ -216,6 +221,12 @@ impl App {
             let _ = sender2.send(GuiMsg::OnlineLoaded(ids));
         });
 
+        // Check for updates in background (GitHub releases)
+        let sender3 = sender.clone();
+        std::thread::spawn(move || {
+            check_for_update(&sender3);
+        });
+
         Self {
             projects,
             current_project: None,
@@ -234,6 +245,8 @@ impl App {
             open_unity_after_build: false,
             confirm_delete_idx: None,
             confirm_overwrite_name: None,
+            update_version: None,
+            update_url: None,
             log_lines: Vec::new(),
             building: false,
             progress: 0.0,
@@ -643,6 +656,11 @@ impl App {
                 GuiMsg::OnlineLoaded(ids) => {
                     self.all_package_ids = ids;
                 }
+                GuiMsg::UpdateAvailable(version, url) => {
+                    self.log_lines.push(format!("\u{00b7} Update available: v{} \u{2192} v{} (you are on v{})", crate::core::APP_VERSION, version, crate::core::APP_VERSION));
+                    self.update_version = Some(version);
+                    self.update_url = if url.is_empty() { None } else { Some(url) };
+                }
             }
         }
     }
@@ -948,7 +966,44 @@ impl App {
                 }
 
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    // "Build project" removed — "Open in Unity" already builds + opens.
+                    // Update button (only shows when a newer version is available)
+                    if let Some(ver) = self.update_version.clone() {
+                        let btn_text = format!("\u{21bb} Update \u{2192} v{}", ver);
+                        if Self::accent_button(ui, &btn_text, p) {
+                            if let Some(ref url) = self.update_url.clone() {
+                                self.log_lines.push(format!("\u{00b7} Downloading update v{}...", ver));
+                                let sender = self.msg_sender.clone();
+                                let url = url.clone();
+                                let ver_for_thread = ver.clone();
+                                std::thread::spawn(move || {
+                                    // Download the setup exe to temp
+                                    let tmp_dir = std::env::temp_dir().join("UnityBuilderUpdate");
+                                    std::fs::create_dir_all(&tmp_dir).ok();
+                                    let dest = tmp_dir.join("ProjectBuilderSetup.exe");
+                                    match ureq::get(&url)
+                                        .set("User-Agent", "UnityBuilder/1.0")
+                                        .call()
+                                    {
+                                        Ok(resp) => {
+                                            let mut buf = Vec::new();
+                                            if resp.into_reader().read_to_end(&mut buf).is_ok() {
+                                                std::fs::write(&dest, &buf).ok();
+                                                // Launch the installer
+                            
+                        std::process::Command::new(&dest)
+                                                    .arg("/NORESTART")
+                                                    .spawn().ok();
+                                                let _ = sender.send(GuiMsg::Log(format!("\u{00b7} Starting installer v{}...", ver_for_thread)));
+                                            }
+                                        }
+                                        Err(e) => {
+                                            let _ = sender.send(GuiMsg::Log(format!("! Update download failed: {}", e)));
+                                        }
+                                    }
+                                });
+                            }
+                        }
+                    }
 
                     // Theme dropdown
                     let theme_names = ["Dark", "Light"];
@@ -1474,6 +1529,43 @@ fn format_date(raw: &str) -> String {
 
     // 3) Fallback: truncate whatever we got
     raw.chars().take(16).collect()
+}
+
+/// Check GitHub releases for a newer version of the app.
+fn check_for_update(sender: &Sender<GuiMsg>) {
+    let url = "https://api.github.com/repos/KosxMN/unity-builder/releases/latest";
+    let resp = match ureq::get(url)
+        .set("User-Agent", "UnityBuilder/1.0")
+        .call()
+    {
+        Ok(r) => r,
+        Err(_) => return, // offline or private repo without auth — stay silent
+    };
+    let body = match resp.into_string() { Ok(b) => b, Err(_) => return };
+    let json: serde_json::Value = match serde_json::from_str(&body) { Ok(j) => j, Err(_) => return };
+
+    // Get the tag version (e.g. "v1.0.1" or "1.0.1")
+    let tag = match json.get("tag_name").and_then(|t| t.as_str()) {
+        Some(t) => t.trim_start_matches('v').to_string(),
+        None => return,
+    };
+
+    // Compare with current version
+    if crate::core::compare_versions(&tag, crate::core::APP_VERSION) != std::cmp::Ordering::Greater {
+        return; // already up to date
+    }
+
+    // Find the setup exe asset download URL
+    let assets = match json.get("assets").and_then(|a| a.as_array()) { Some(a) => a, None => return };
+    let download_url = assets.iter()
+        .find_map(|asset| {
+            let name = asset.get("name").and_then(|n| n.as_str()).unwrap_or("");
+            if name.contains("Setup") && name.ends_with(".exe") {
+                asset.get("browser_download_url").and_then(|u| u.as_str()).map(String::from)
+            } else { None }
+        });
+
+    let _ = sender.send(GuiMsg::UpdateAvailable(tag, download_url.unwrap_or_default()));
 }
 
 /// Locate the template directory (bundled next to the exe or in dev).
