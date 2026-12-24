@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// App version — keep in sync with installer/ProjectBuilder.iss
+/// App version — keep in sync with installer/VRCProjectBuilder.iss
 pub const APP_VERSION: &str = "1.0.0";
 pub const GITHUB_REPO: &str = "KosxMN/project-builder";
 pub const VRCHAT_UNITY_VERSION: &str = "2022.3.22f1";
@@ -38,11 +38,11 @@ pub fn friendly_name(id: &str) -> &'static str {
     }
 }
 
-/// Get the app's data directory: %LOCALAPPDATA%/ProjectBuilder
+/// Get the app's data directory: %LOCALAPPDATA%/VRCProjectBuilder
 pub fn app_data_dir() -> PathBuf {
     let local = std::env::var("LOCALAPPDATA")
         .unwrap_or_else(|_| dirs::data_local_dir().unwrap_or_default().to_string_lossy().into());
-    let dir = Path::new(&local).join("ProjectBuilder");
+    let dir = Path::new(&local).join("VRCProjectBuilder");
     fs::create_dir_all(&dir).ok();
     dir
 }

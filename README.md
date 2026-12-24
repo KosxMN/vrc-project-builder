@@ -37,7 +37,7 @@ Download `VRCProjectBuilder.exe`, place it in any folder **alongside** a `templa
 ```bash
 # Requires Rust (rustup) + Visual Studio Build Tools on Windows
 git clone https://github.com/KosxMN/vrc-project-builder.git
-cd unity-builder
+cd vrc-project-builder
 cargo build --release
 # → target/release/VRCProjectBuilder.exe
 ```
@@ -53,9 +53,9 @@ ISCC installer\ProjectBuilder.iss
 
 | Path | Contents |
 |------|----------|
-| `%LOCALAPPDATA%\ProjectBuilder\projects.json` | Project list + per-project state |
-| `%LOCALAPPDATA%\ProjectBuilder\registries.json` | Custom/disabled VPM registries |
-| `%LOCALAPPDATA%\ProjectBuilder\Cache\` | Downloaded VPM package cache |
+| `%LOCALAPPDATA%\VRCProjectBuilder\projects.json` | Project list + per-project state |
+| `%LOCALAPPDATA%\VRCProjectBuilder\registries.json` | Custom/disabled VPM registries |
+| `%LOCALAPPDATA%\VRCProjectBuilder\Cache\` | Downloaded VPM package cache |
 | `Documents\Prepared Avatars\<name>\` | Built Unity projects |
 
 ## Tech stack

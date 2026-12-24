@@ -979,7 +979,7 @@ impl App {
                                     // Download the setup exe to temp
                                     let tmp_dir = std::env::temp_dir().join("UnityBuilderUpdate");
                                     std::fs::create_dir_all(&tmp_dir).ok();
-                                    let dest = tmp_dir.join("ProjectBuilderSetup.exe");
+                                    let dest = tmp_dir.join("VRCProjectBuilderSetup.exe");
                                     match ureq::get(&url)
                                         .set("User-Agent", "UnityBuilder/1.0")
                                         .call()
@@ -1533,7 +1533,7 @@ fn format_date(raw: &str) -> String {
 
 /// Check GitHub releases for a newer version of the app.
 fn check_for_update(sender: &Sender<GuiMsg>) {
-    let url = "https://api.github.com/repos/KosxMN/unity-builder/releases/latest";
+    let url = "https://api.github.com/repos/KosxMN/vrc-project-builder/releases/latest";
     let resp = match ureq::get(url)
         .set("User-Agent", "UnityBuilder/1.0")
         .call()
