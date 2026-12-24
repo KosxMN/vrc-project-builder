@@ -56,7 +56,7 @@ ISCC installer\ProjectBuilder.iss
 | `%LOCALAPPDATA%\VRCProjectBuilder\projects.json` | Project list + per-project state |
 | `%LOCALAPPDATA%\VRCProjectBuilder\registries.json` | Custom/disabled VPM registries |
 | `%LOCALAPPDATA%\VRCProjectBuilder\Cache\` | Downloaded VPM package cache |
-| `Documents\Prepared Avatars\<name>\` | Built Unity projects |
+| `Documents\Avatars\<name>\` | Built Unity projects |
 
 ## Tech stack
 

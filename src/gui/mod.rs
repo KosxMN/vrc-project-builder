@@ -328,7 +328,7 @@ impl App {
     fn do_create_project(&mut self, name: &str, _p: Palette) {
         let path = dirs::document_dir()
             .unwrap_or_default()
-            .join("Prepared Avatars");
+            .join("Avatars");
         std::fs::create_dir_all(&path).ok();
         // Remove any existing entry with same name from memory
         self.projects.retain(|pr| pr.name != name);
@@ -515,7 +515,7 @@ impl App {
         } else {
             dirs::document_dir()
                 .unwrap_or_default()
-                .join("Prepared Avatars")
+                .join("Avatars")
                 .join("Untitled")
         }
     }
@@ -1363,7 +1363,7 @@ impl App {
                     let name = format!("Avatar {}", self.projects.len() + 1);
                     let path = dirs::document_dir()
                         .unwrap_or_default()
-                        .join("Prepared Avatars");
+                        .join("Avatars");
                     std::fs::create_dir_all(&path).ok();
                     let entry = create_project(&name, &path.to_string_lossy());
                     self.projects.push(entry);
