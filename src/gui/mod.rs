@@ -624,13 +624,15 @@ impl App {
                                 .arg("--projectPath").arg(&dir)
                                 .spawn().ok();
                             self.log_lines.push(format!("· Launching via Unity Hub ({}): {}", self.unity_version, dir.display()));
+                        } else if let Some(editor) = find_unity_editor(Some(&self.unity_version)) {
+                            // Fallback: direct Unity.exe launch (works on most machines;
+                            // may show "invalid license" if licensing is Hub-managed)
+                            std::process::Command::new(editor)
+                                .arg("-projectPath").arg(&dir)
+                                .spawn().ok();
+                            self.log_lines.push(format!("· Launching Unity directly ({}): {}", self.unity_version, dir.display()));
                         } else {
-                            // No Hub found — direct launch causes "invalid license" on some machines
-                            // because licensing is managed by Hub. Show clear error.
-                            self.log_lines.push(
-                                "! Unity Hub not found. Install it from https://unity.com/download \n
-clicking 'Open in Unity' requires Unity Hub for proper licensing.".to_string()
-                            );
+                            self.log_lines.push(format!("! Neither Unity Hub nor Unity {} found on this machine.", self.unity_version));
                         }
                     }
                 }
