@@ -596,6 +596,54 @@ pub fn detect_project_packages(proj_dir: &Path) -> HashMap<String, String> {
     out
 }
 
+// ─── Package presets ────────────────────────────────────────────────────────────
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Preset {
+    pub name: String,
+    pub package_ids: Vec<String>,
+}
+
+fn presets_path() -> PathBuf {
+    app_data_dir().join("presets.json")
+}
+
+/// Load all saved package presets.
+pub fn list_presets() -> Vec<Preset> {
+    fs::read_to_string(presets_path())
+        .ok()
+        .and_then(|s| serde_json::from_str::<Vec<Preset>>(&s).ok())
+        .unwrap_or_default()
+}
+
+/// Save a new preset (or overwrite one with the same name).
+pub fn save_preset(name: &str, package_ids: &[String]) {
+    let mut presets = list_presets();
+    presets.retain(|p| p.name != name);
+    presets.push(Preset {
+        name: name.to_string(),
+        package_ids: package_ids.to_vec(),
+    });
+    if let Ok(json) = serde_json::to_string_pretty(&presets) {
+        fs::write(presets_path(), json).ok();
+    }
+}
+
+/// Delete a preset by name. Returns true if it existed.
+pub fn delete_preset(name: &str) -> bool {
+    let mut presets = list_presets();
+    let before = presets.len();
+    presets.retain(|p| p.name != name);
+    if presets.len() < before {
+        if let Ok(json) = serde_json::to_string_pretty(&presets) {
+            fs::write(presets_path(), json).ok();
+        }
+        true
+    } else {
+        false
+    }
+}
+
 /// Sanitize a project name for use as a folder name.
 pub fn sanitize_name(name: &str) -> String {
     let mut result: String = name.chars().map(|c| match c {

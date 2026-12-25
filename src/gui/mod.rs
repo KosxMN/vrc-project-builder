@@ -169,6 +169,11 @@ pub struct App {
     pub update_version: Option<String>,      // latest version if newer than current
     pub update_url: Option<String>,          // download URL for the setup exe
 
+    // Preset state
+    pub preset_name_input: String,           // name for saving a new preset
+    pub show_save_preset: bool,              // whether the save preset input is visible
+    pub presets: Vec<crate::core::Preset>,   // cached list of saved presets
+
     // Log / build state
     pub log_lines: Vec<String>,
     pub building: bool,
@@ -247,6 +252,9 @@ impl App {
             confirm_overwrite_name: None,
             update_version: None,
             update_url: None,
+            preset_name_input: String::new(),
+            show_save_preset: false,
+            presets: list_presets(),
             log_lines: Vec::new(),
             building: false,
             progress: 0.0,
@@ -1120,7 +1128,79 @@ impl App {
                             let _ = sender.send(GuiMsg::OnlineLoaded(ids));
                         });
                     }
+                    ui.add_space(6.0);
+
+                    // ── Preset buttons ──
+                    if Self::card_button(ui, "\u{1f4be} Save", p) {
+                        self.show_save_preset = !self.show_save_preset;
+                        self.preset_name_input.clear();
+                    }
+
+                    // Load preset dropdown
+                    if !self.presets.is_empty() {
+                        let preset_names: Vec<String> = self.presets.iter().map(|pr| pr.name.clone()).collect();
+                        egui::ComboBox::from_id_salt("load_preset")
+                            .selected_text("\u{1f4cb} Load")
+                            .show_ui(ui, |ui| {
+                                let mut to_apply: Option<String> = None;
+                                let mut to_delete: Option<String> = None;
+                                for name in &preset_names {
+                                    ui.horizontal(|ui| {
+                                        if ui.selectable_label(false, name).clicked() {
+                                            to_apply = Some(name.clone());
+                                        }
+                                        if ui.small_button("\u{1f5d1}").clicked() {
+                                            to_delete = Some(name.clone());
+                                        }
+                                    });
+                                }
+                                if let Some(name) = to_apply {
+                                    // Clone preset data first to avoid borrow conflict
+                                    let preset_ids: Option<Vec<String>> = self.presets.iter()
+                                        .find(|pr| pr.name == name)
+                                        .map(|pr| pr.package_ids.clone());
+                                    if let Some(ids) = preset_ids {
+                                        for id in &ids {
+                                            self.selected_packages.insert(id.clone(), true);
+                                        }
+                                        let count = ids.len();
+                                        self.save_current_project_state();
+                                        self.auto_sync_packages();
+                                        self.log_lines.push(format!("\u{00b7} Applied preset '{}' ({} packages)", name, count));
+                                    }
+                                }
+                                if let Some(name) = to_delete {
+                                    delete_preset(&name);
+                                    self.presets = list_presets();
+                                    self.log_lines.push(format!("\u{00b7} Deleted preset '{}'", name));
+                                }
+                            });
+                    }
                 });
+
+                // Save preset name input (shown when Save button is toggled)
+                if self.show_save_preset {
+                    ui.horizontal(|ui| {
+                        ui.text_edit_singleline(&mut self.preset_name_input);
+                        if !self.preset_name_input.trim().is_empty()
+                            && Self::accent_button(ui, "Save Preset", p)
+                        {
+                            let name = self.preset_name_input.trim().to_string();
+                            let ids: Vec<String> = self.selected_packages.iter()
+                                .filter(|(_, v)| **v)
+                                .map(|(k, _)| k.clone())
+                                .collect();
+                            save_preset(&name, &ids);
+                            self.presets = list_presets();
+                            self.show_save_preset = false;
+                            self.preset_name_input.clear();
+                            self.log_lines.push(format!("\u{00b7} Saved preset '{}' ({} packages)", name, ids.len()));
+                        }
+                        if Self::card_button(ui, "\u{2715}", p) {
+                            self.show_save_preset = false;
+                        }
+                    });
+                }
 
                 ui.add_space(8.0);
 
