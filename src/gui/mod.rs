@@ -947,7 +947,10 @@ impl App {
                     if count > 0 && !self.installed_unity_versions.contains(&self.unity_version) {
                         self.unity_version = self.installed_unity_versions[0].clone();
                     }
-                    self.log_lines.push(format!("· Scan complete: found {} Unity version(s).", count));
+                    let roots = unity_search_roots();
+                    let root_list: Vec<String> = roots.iter().map(|r| r.to_string_lossy().into_owned()).collect();
+                    self.log_lines.push(format!("\u{00b7} Scan checked {} dir(s): {}", root_list.len(), root_list.join(", ")));
+                    self.log_lines.push(format!("\u{00b7} Scan complete: found {} Unity version(s).", count));
                 }
 
                 if Self::card_button(ui, "Unity folders", p) {

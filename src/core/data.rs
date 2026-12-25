@@ -494,15 +494,21 @@ pub fn remove_unity_root(path: &str) -> bool {
 
 /// Every directory scanned for installed Unity versions (built-in + custom).
 pub fn unity_search_roots() -> Vec<PathBuf> {
+    let pf = std::env::var("ProgramFiles").unwrap_or_default();
+    let pf86 = std::env::var("ProgramFiles(x86)").unwrap_or_default();
+    let local = std::env::var("LOCALAPPDATA").unwrap_or_default();
+
     let mut roots: Vec<PathBuf> = vec![
-        Path::new(&std::env::var("ProgramFiles").unwrap_or_default())
-            .join("Unity").join("Hub").join("Editor"),
-        Path::new(&std::env::var("ProgramFiles(x86)").unwrap_or_default())
-            .join("Unity").join("Hub").join("Editor"),
+        // Standard Unity Hub layout
+        Path::new(&pf).join("Unity").join("Hub").join("Editor"),
+        Path::new(&pf86).join("Unity").join("Hub").join("Editor"),
+        Path::new(&local).join("Unity").join("Hub").join("Editor"),
+        // Legacy Unity install (without Hub)
+        Path::new(&pf).join("Unity").join("Editor"),
+        Path::new(&pf86).join("Unity").join("Editor"),
+        // Per-user Hub installs
+        Path::new(&local).join("Programs").join("Unity").join("Hub").join("Editor"),
     ];
-    if let Ok(local) = std::env::var("LOCALAPPDATA") {
-        roots.push(Path::new(&local).join("Unity").join("Hub").join("Editor"));
-    }
     // Add user-registered custom roots
     for r in read_unity_cfg() {
         roots.push(PathBuf::from(r));
