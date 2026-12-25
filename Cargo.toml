@@ -20,6 +20,9 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 include_dir = "0.7"
 
+[build-dependencies]
+embed-resource = "2"
+
 [[bin]]
 name = "VRCProjectBuilder"
 path = "src/main.rs"
