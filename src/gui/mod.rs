@@ -132,14 +132,48 @@ enum GuiMsg {
     UpdateAvailable(String, String), // (latest_version, download_url)
 }
 
-#[derive(PartialEq, Clone, Copy)]
-pub enum Theme { Dark, Light }
+/// User-customizable theme colors (replaces fixed Dark/Light presets).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct CustomTheme {
+    pub win: [u8; 3],
+    pub card: [u8; 3],
+    pub card2: [u8; 3],
+    pub border: [u8; 3],
+    pub text: [u8; 3],
+    pub muted: [u8; 3],
+    pub log: [u8; 3],
+    pub accent: [u8; 3],
+}
+
+impl CustomTheme {
+    fn default_dark() -> Self {
+        Self {
+            win: [14, 15, 19], card: [22, 24, 29], card2: [29, 32, 39],
+            border: [43, 46, 56], text: [237, 239, 243], muted: [143, 149, 163],
+            log: [16, 18, 23], accent: [78, 181, 79],
+        }
+    }
+    fn to_palette(&self) -> Palette {
+        Palette {
+            win: egui::Color32::from_rgb(self.win[0], self.win[1], self.win[2]),
+            card: egui::Color32::from_rgb(self.card[0], self.card[1], self.card[2]),
+            card2: egui::Color32::from_rgb(self.card2[0], self.card2[1], self.card2[2]),
+            border: egui::Color32::from_rgb(self.border[0], self.border[1], self.border[2]),
+            text: egui::Color32::from_rgb(self.text[0], self.text[1], self.text[2]),
+            muted: egui::Color32::from_rgb(self.muted[0], self.muted[1], self.muted[2]),
+            log: egui::Color32::from_rgb(self.log[0], self.log[1], self.log[2]),
+            accent: egui::Color32::from_rgb(self.accent[0], self.accent[1], self.accent[2]),
+            active_green: egui::Color32::from_rgb(self.accent[0], self.accent[1], self.accent[2]),
+        }
+    }
+}
 
 pub struct App {
     // State
     pub projects: Vec<ProjectEntry>,
     pub current_project: Option<usize>,
-    pub theme: Theme,
+    pub custom_theme: CustomTheme,
+    pub show_theme_editor: bool,
     pub active_tab: Tab,
     pub unity_version: String,
     pub installed_unity_versions: Vec<String>,
@@ -235,7 +269,14 @@ impl App {
         Self {
             projects,
             current_project: None,
-            theme: Theme::Dark,
+            custom_theme: {
+                let path = crate::core::app_data_dir().join("theme.json");
+                std::fs::read_to_string(&path)
+                    .ok()
+                    .and_then(|s| serde_json::from_str::<CustomTheme>(&s).ok())
+                    .unwrap_or_else(CustomTheme::default_dark)
+            },
+            show_theme_editor: false,
             active_tab: Tab::Packages,
             unity_version,
             installed_unity_versions,
@@ -266,10 +307,7 @@ impl App {
     }
 
     fn palette(&self) -> Palette {
-        match self.theme {
-            Theme::Dark => Palette::dark(),
-            Theme::Light => Palette::light(),
-        }
+        self.custom_theme.to_palette()
     }
 
     fn display_name(&mut self, pkg_id: &str) -> String {
@@ -1016,25 +1054,24 @@ impl App {
                         }
                     }
 
-                    // Theme dropdown
-                    let theme_names = ["Dark", "Light"];
-                    let current_theme_name = match self.theme {
-                        Theme::Dark => "Dark",
-                        Theme::Light => "Light",
-                    };
+                    // Theme dropdown: Custom (top) + Dark/Light presets
                     egui::ComboBox::from_id_salt("theme_selector")
-                        .selected_text(format!("🎨 {}", current_theme_name))
+                        .selected_text("🎨 Theme")
                         .show_ui(ui, |ui| {
-                            for name in &theme_names {
-                                let t = match *name {
-                                    "Dark" => Theme::Dark,
-                                    "Light" => Theme::Light,
-                                    
-                                    _ => Theme::Light,
+                            if ui.selectable_label(self.show_theme_editor, "Custom \u{270f}").clicked() {
+                                self.show_theme_editor = true;
+                            }
+                            ui.separator();
+                            if ui.button("Dark (preset)").clicked() {
+                                self.custom_theme = CustomTheme::default_dark();
+                            }
+                            if ui.button("Light (preset)").clicked() {
+                                self.custom_theme = CustomTheme {
+                                    win: [238, 240, 244], card: [255, 255, 255],
+                                    card2: [244, 245, 248], border: [216, 219, 226],
+                                    text: [24, 27, 33], muted: [104, 112, 126],
+                                    log: [246, 247, 249], accent: [78, 181, 79],
                                 };
-                                if ui.selectable_label(self.theme == t, *name).clicked() {
-                                    self.theme = t;
-                                }
                             }
                         });
 
@@ -1128,15 +1165,20 @@ impl App {
                             let _ = sender.send(GuiMsg::OnlineLoaded(ids));
                         });
                     }
-                    ui.add_space(6.0);
+                });
 
-                    // ── Preset buttons ──
-                    if Self::card_button(ui, "\u{1f4be} Save", p) {
+                // ── Preset buttons (own full-width row below search) ──
+                ui.add_space(8.0);
+                ui.separator();
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new("Presets:").strong().color(p.text));
+                    if Self::accent_button(ui, "\u{1f4be} Save Current", p) {
                         self.show_save_preset = !self.show_save_preset;
                         self.preset_name_input.clear();
                     }
 
-                    // Load preset dropdown
+                    // Load preset dropdown (in the same row)
                     if !self.presets.is_empty() {
                         let preset_names: Vec<String> = self.presets.iter().map(|pr| pr.name.clone()).collect();
                         egui::ComboBox::from_id_salt("load_preset")
@@ -1149,13 +1191,15 @@ impl App {
                                         if ui.selectable_label(false, name).clicked() {
                                             to_apply = Some(name.clone());
                                         }
-                                        if ui.small_button("\u{1f5d1}").clicked() {
+                                        let trash_btn = egui::Button::new(
+                                            egui::RichText::new("\u{1f5d1}").color(egui::Color32::from_rgb(229, 83, 75))
+                                        ).fill(egui::Color32::TRANSPARENT).stroke(egui::Stroke::NONE);
+                                        if ui.add(trash_btn).clicked() {
                                             to_delete = Some(name.clone());
                                         }
                                     });
                                 }
                                 if let Some(name) = to_apply {
-                                    // Clone preset data first to avoid borrow conflict
                                     let preset_ids: Option<Vec<String>> = self.presets.iter()
                                         .find(|pr| pr.name == name)
                                         .map(|pr| pr.package_ids.clone());
@@ -1176,7 +1220,7 @@ impl App {
                                 }
                             });
                     }
-                });
+                }); // end Presets row
 
                 // Save preset name input (shown when Save button is toggled)
                 if self.show_save_preset {
@@ -1464,7 +1508,7 @@ impl eframe::App for App {
 
         // Set theme visuals based on selected theme
         let p = self.palette();
-        let is_dark_theme = self.theme == Theme::Dark;
+        let is_dark_theme = (self.custom_theme.win[0] as u32 + self.custom_theme.win[1] as u32 + self.custom_theme.win[2] as u32) < 384;
         let mut visuals = if is_dark_theme {
             let mut v = egui::Visuals::dark();
             v.panel_fill = p.win;
@@ -1497,6 +1541,63 @@ impl eframe::App for App {
             v
         };
         ctx.set_visuals(visuals);
+
+        // ── Theme Color Editor Modal ──
+        if self.show_theme_editor {
+            let mut open = true;
+            egui::Window::new("\u{1f3a8} Customize Theme")
+                .open(&mut open)
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+                .show(ctx, |ui| {
+                    ui.label(egui::RichText::new("Pick your colors:").strong());
+                    ui.add_space(8.0);
+
+                    let fields: [(&str, &mut [u8; 3]); 8] = [
+                        ("Background", &mut self.custom_theme.win),
+                        ("Panel", &mut self.custom_theme.card),
+                        ("Panel Alt", &mut self.custom_theme.card2),
+                        ("Border", &mut self.custom_theme.border),
+                        ("Text", &mut self.custom_theme.text),
+                        ("Muted Text", &mut self.custom_theme.muted),
+                        ("Log BG", &mut self.custom_theme.log),
+                        ("Accent", &mut self.custom_theme.accent),
+                    ];
+
+                    egui::Grid::new("theme_grid").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
+                        for (label, color) in fields {
+                            ui.label(label);
+                            let mut c = egui::Color32::from_rgb(color[0], color[1], color[2]);
+                            ui.color_edit_button_srgba(&mut c);
+                            color[0] = c[0]; color[1] = c[1]; color[2] = c[2];
+                            ui.end_row();
+                        }
+                    });
+
+                    ui.add_space(12.0);
+                    ui.horizontal(|ui| {
+                        if ui.button("Save Theme").clicked() {
+                            let dir = crate::core::app_data_dir();
+                            let path = dir.join("theme.json");
+                            if let Ok(json) = serde_json::to_string_pretty(&self.custom_theme) {
+                                std::fs::write(path, json).ok();
+                            }
+                            self.log_lines.push("\u{00b7} Theme saved!".to_string());
+                            self.show_theme_editor = false;
+                        }
+                        if ui.button("Reset to Dark").clicked() {
+                            self.custom_theme = CustomTheme::default_dark();
+                        }
+                        if ui.button("Close").clicked() {
+                            self.show_theme_editor = false;
+                        }
+                    });
+                });
+            if !open {
+                self.show_theme_editor = false;
+            }
+        }
 
         // ── Frutiger Aero MAX: gradient sky→grass + big glossy bubbles ──
         if false { // disabled — testing without bubbles
