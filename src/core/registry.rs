@@ -42,7 +42,7 @@ pub fn get_repo_index(url: &str) -> Value {
 
 fn fetch_repo_index(url: &str) -> Result<Value, Box<dyn std::error::Error>> {
     let body = ureq::get(url)
-        .set("User-Agent", "ProjectBuilder/1.0")
+        .set("User-Agent", "VRCProjectBuilder/1.0")
         .call()?
         .into_string()?;
     // Strip BOM if present
@@ -214,7 +214,7 @@ pub fn fetch_online_package(
         if !zip_path.is_file() {
             // Download it
             match ureq::get(&dl_url)
-                .set("User-Agent", "ProjectBuilder/1.0")
+                .set("User-Agent", "VRCProjectBuilder/1.0")
                 .call()
             {
                 Ok(resp) => {

@@ -45,7 +45,7 @@ cargo build --release
 To build the installer (requires [Inno Setup](https://jrsoftware.org/isinfo.php)):
 
 ```bash
-ISCC installer\ProjectBuilder.iss
+ISCC installer\VRCProjectBuilder.iss
 # → dist\VRCProjectBuilderSetup-1.0.0.exe
 ```
 

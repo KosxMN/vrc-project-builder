@@ -1,7 +1,7 @@
 ; ---------------------------------------------------------------------------
 ; Project Builder (Rust) — Inno Setup script
 ;
-; Build:  ISCC installer\ProjectBuilder.iss
+; Build:  ISCC installer\VRCProjectBuilder.iss
 ; Output: dist\ProjectBuilderSetup-1.0.0.exe
 ;
 ; Per-user install (no UAC prompt): the exe goes to
