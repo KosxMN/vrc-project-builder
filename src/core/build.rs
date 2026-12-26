@@ -2,7 +2,7 @@ use super::data::*;
 use super::resolve::*;
 use super::unitypackage::*;
 use include_dir::{include_dir, Dir};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -167,20 +167,6 @@ pub fn build_project(
 }
 
 /// Recursively copy a directory.
-fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<(), String> {
-    fs::create_dir_all(dst).map_err(|e| format!("{}: {}", dst.display(), e))?;
-    let entries = fs::read_dir(src).map_err(|e| format!("{}: {}", src.display(), e))?;
-    for entry in entries.flatten() {
-        let file_type = entry.file_type().map_err(|e| e.to_string())?;
-        let dest = dst.join(entry.file_name());
-        if file_type.is_dir() {
-            copy_dir_recursive(&entry.path(), &dest)?;
-        } else {
-            fs::copy(entry.path(), &dest).map_err(|e| format!("{}: {}", entry.path().display(), e))?;
-        }
-    }
-    Ok(())
-}
 
 /// Install a VPM package: extract its zip into Packages/<id>/.
 pub fn install_vpm_package(pkg: &super::data::CachedPackage, packages_dir: &Path) -> Result<PathBuf, String> {
@@ -204,7 +190,8 @@ fn extract_zip_to_dir(zip_path: &Path, dest: &Path) -> Result<(), String> {
         let outpath = dest.join(entry.name());
 
         // Zip-slip guard: ensure the output path stays inside dest
-        if !outpath.starts_with(&dest_resolved) && outpath.starts_with("..") {
+        let canonical_out = outpath.canonicalize().unwrap_or_else(|_| outpath.clone());
+        if !canonical_out.starts_with(&dest_resolved) {
             continue; // skip entries that escape the destination
         }
 

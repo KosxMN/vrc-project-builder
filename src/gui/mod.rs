@@ -5,10 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
 
 // ─── Theme colors (matching the Python app exactly) ────────────────────────────
-const ACCENT_DARK: egui::Color32 = egui::Color32::from_rgb(78, 181, 79);   // #4eb54f (green)
-const ACCENT_AERO: egui::Color32 = egui::Color32::from_rgb(78, 181, 79);   // #4eb54f (green)
 
-/// Theme-aware color palette.
 #[derive(Clone, Copy)]
 struct Palette {
     win: egui::Color32,
@@ -24,102 +21,6 @@ struct Palette {
 }
 
 impl Palette {
-    fn dark() -> Self {
-        Self {
-            win: egui::Color32::from_rgb(14, 15, 19),
-            card: egui::Color32::from_rgb(22, 24, 29),
-            card2: egui::Color32::from_rgb(29, 32, 39),
-            border: egui::Color32::from_rgb(43, 46, 56),
-            text: egui::Color32::from_rgb(237, 239, 243),
-            muted: egui::Color32::from_rgb(143, 149, 163),
-            log: egui::Color32::from_rgb(16, 18, 23),
-            accent: ACCENT_DARK,
-            active_green: egui::Color32::from_rgb(78, 181, 79), // green for selected in dark mode
-        }
-    }
-    fn light() -> Self {
-        Self {
-            win: egui::Color32::from_rgb(238, 240, 244),       // #eef0f4
-            card: egui::Color32::WHITE,
-            card2: egui::Color32::from_rgb(244, 245, 248),     // #f4f5f8
-            border: egui::Color32::from_rgb(216, 219, 226),    // #d8dbe2
-            text: egui::Color32::from_rgb(24, 27, 33),         // #181b21
-            muted: egui::Color32::from_rgb(104, 112, 126),     // #68707e
-            log: egui::Color32::from_rgb(246, 247, 249),       // #f6f7f9
-            accent: ACCENT_AERO,
-            active_green: egui::Color32::from_rgb(78, 181, 79),
-        }
-    }
-    /// Windows 7 / Frutiger Aero: vivid sky-blue gradient, glossy glass panels, big bubbles.
-    fn win7() -> Self {
-        Self {
-            win: egui::Color32::from_rgb(135, 206, 235),       // vivid sky blue (#87ceeb)
-            card: egui::Color32::from_rgb(240, 252, 255),      // frosted glass white-cyan
-            card2: egui::Color32::from_rgb(210, 240, 250),     // light cyan panel tint
-            border: egui::Color32::from_rgb(103, 232, 249),    // glowing aqua border (#67e8f9)
-            text: egui::Color32::from_rgb(8, 47, 63),          // deep teal-navy
-            muted: egui::Color32::from_rgb(56, 120, 148),      // ocean blue-gray
-            log: egui::Color32::from_rgb(220, 245, 255),       // pale aqua log bg
-            accent: egui::Color32::from_rgb(0, 168, 224),      // vibrant teal-cyan (#00a8e0)
-            active_green: egui::Color32::from_rgb(34, 197, 94), // vivid green for selected/LIVE states
-        }
-    }
-    /// Cyberpunk: neon pink/cyan on near-black, glowing edges.
-    fn cyberpunk() -> Self {
-        Self {
-            win: egui::Color32::from_rgb(10, 10, 18),          // deep void black
-            card: egui::Color32::from_rgb(18, 18, 30),         // dark panel
-            card2: egui::Color32::from_rgb(25, 25, 42),        // slightly lighter
-            border: egui::Color32::from_rgb(255, 0, 100),      // neon pink border
-            text: egui::Color32::from_rgb(230, 240, 255),      // cool white
-            muted: egui::Color32::from_rgb(100, 110, 140),     // dim blue-gray
-            log: egui::Color32::from_rgb(8, 8, 16),            // near-black log
-            accent: egui::Color32::from_rgb(0, 255, 200),      // neon cyan/teal
-            active_green: egui::Color32::from_rgb(255, 0, 100),// hot pink for selected
-        }
-    }
-    /// Synthwave: purple/pink gradient vibes, retro 80s.
-    fn synthwave() -> Self {
-        Self {
-            win: egui::Color32::from_rgb(20, 8, 40),           // deep purple night
-            card: egui::Color32::from_rgb(35, 15, 60),         // dark purple panel
-            card2: egui::Color32::from_rgb(45, 20, 75),        // lighter purple
-            border: egui::Color32::from_rgb(255, 100, 200),    // hot pink border
-            text: egui::Color32::from_rgb(255, 220, 250),      // soft pink-white
-            muted: egui::Color32::from_rgb(160, 120, 180),     // lavender gray
-            log: egui::Color32::from_rgb(15, 5, 32),           // dark purple log
-            accent: egui::Color32::from_rgb(255, 50, 150),     // vivid magenta
-            active_green: egui::Color32::from_rgb(0, 230, 255),// electric cyan for selected
-        }
-    }
-    /// Forest: earthy greens, warm browns, natural feel.
-    fn forest() -> Self {
-        Self {
-            win: egui::Color32::from_rgb(28, 40, 28),          // deep forest green-black
-            card: egui::Color32::from_rgb(38, 52, 38),         // mossy panel
-            card2: egui::Color32::from_rgb(48, 64, 48),        // lighter moss
-            border: egui::Color32::from_rgb(90, 130, 80),      // leaf green border
-            text: egui::Color32::from_rgb(225, 235, 215),      // warm off-white
-            muted: egui::Color32::from_rgb(140, 160, 130),     // sage gray
-            log: egui::Color32::from_rgb(22, 32, 22),          // dark forest log
-            accent: egui::Color32::from_rgb(72, 140, 56),      // muted forest green (readable)
-            active_green: egui::Color32::from_rgb(130, 180, 60),// softer lime for selected
-        }
-    }
-    /// Solarized: the classic low-contrast dev palette (Ethan Schoonover).
-    fn solarized() -> Self {
-        Self {
-            win: egui::Color32::from_rgb(0, 43, 54),           // solarized base (#002b36)
-            card: egui::Color32::from_rgb(7, 54, 66),          // solarized base02 (#073642)
-            card2: egui::Color32::from_rgb(88, 110, 117),      // solarized base1 (#586e75)
-            border: egui::Color32::from_rgb(101, 123, 131),    // solarized base01
-            text: egui::Color32::from_rgb(147, 161, 161),      // solarized base0 (#93a1a1)
-            muted: egui::Color32::from_rgb(131, 148, 150),     // solarized base0 (#839496)
-            log: egui::Color32::from_rgb(0, 35, 44),           // slightly darker base
-            accent: egui::Color32::from_rgb(38, 139, 210),     // solarized blue (#268bd2)
-            active_green: egui::Color32::from_rgb(133, 153, 0),// solarized green (#859900)
-        }
-    }
 }
 
 /// Messages from background threads to the GUI.
@@ -132,8 +33,8 @@ enum GuiMsg {
     UpdateAvailable(String, String), // (latest_version, download_url)
 }
 
-/// User-customizable theme colors (replaces fixed Dark/Light presets).
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
 pub struct CustomTheme {
     pub win: [u8; 3],
     pub card: [u8; 3],
@@ -143,6 +44,16 @@ pub struct CustomTheme {
     pub muted: [u8; 3],
     pub log: [u8; 3],
     pub accent: [u8; 3],
+}
+
+impl Default for CustomTheme {
+    fn default() -> Self {
+        Self {
+            win: [14, 15, 19], card: [22, 24, 29], card2: [29, 32, 39],
+            border: [43, 46, 56], text: [237, 239, 243], muted: [143, 149, 163],
+            log: [16, 18, 23], accent: [78, 181, 79],
+        }
+    }
 }
 
 impl CustomTheme {
@@ -389,7 +300,6 @@ impl App {
         self.show_new_dialog = false;
     }
 
-    /// Auto-sync: if the project folder already exists on disk, re-embed
     /// selected packages into it without a full rebuild.
     fn auto_sync_packages(&mut self) {
         let proj = match self.current_project_entry() {
@@ -470,90 +380,7 @@ impl App {
         });
     }
 
-    /// Verify all selected packages exist in the project's Packages/ folder.
     /// Any missing ones are resolved + extracted synchronously (fast, cached zips).
-    fn verify_and_sync_packages(&mut self, proj_dir: &Path) {
-        let packages_dir = proj_dir.join("Packages");
-        if !packages_dir.is_dir() { return; }
-
-        // Collect what's already on disk
-        let mut existing: std::collections::HashSet<String> = std::collections::HashSet::new();
-        if let Ok(entries) = std::fs::read_dir(&packages_dir) {
-            for entry in entries.flatten() {
-                if entry.path().is_dir() {
-                    if let Some(name) = entry.path().file_name() {
-                        existing.insert(name.to_string_lossy().into_owned());
-                    }
-                }
-            }
-        }
-
-        // What should be there: selected + SDK core
-        let mut needed: Vec<String> = self.selected_packages.iter()
-            .filter(|(_, v)| **v)
-            .map(|(k, _)| k.clone())
-            .collect();
-        for sdk in SDK_CORE {
-            if !needed.contains(&sdk.to_string()) {
-                needed.push(sdk.to_string());
-            }
-        }
-
-        // Find missing packages
-        let missing: Vec<String> = needed.iter()
-            .filter(|id| !existing.contains(*id))
-            .cloned()
-            .collect();
-
-        if missing.is_empty() {
-            return; // Everything is already synced — nothing to do
-        }
-
-        self.log_lines.push(format!("· Verifying packages: {} missing, syncing…", missing.len()));
-
-        // Resolve and extract missing packages synchronously (cached = fast)
-        let overrides = self.version_overrides.clone();
-        let (resolved, failed) = resolve_selection(&missing, &overrides);
-        for id in &failed {
-            self.log_lines.push(format!("  !! could not fetch {}", package_display_name(id)));
-        }
-
-        let mut added = 0;
-        for pkg in &resolved {
-            match crate::core::install_vpm_package(pkg, &packages_dir) {
-                Ok(_) => {
-                    added += 1;
-                    self.log_lines.push(format!("  + installed {} {}", pkg.id, pkg.version));
-                }
-                Err(e) => {
-                    self.log_lines.push(format!("  !! failed {}: {}", pkg.id, e));
-                }
-            }
-        }
-
-        // Update vpm-manifest.json to reflect current state
-        let mut deps_map = serde_json::Map::new();
-        for id in &needed {
-            if existing.contains(id) || resolved.iter().any(|p| &p.id == id) {
-                let ver = resolved.iter()
-                    .find(|p| &p.id == id)
-                    .map(|p| p.version.clone())
-                    .unwrap_or_default();
-                let mut obj = serde_json::Map::new();
-                obj.insert("version".to_string(), serde_json::Value::String(ver));
-                deps_map.insert(id.clone(), serde_json::Value::Object(obj));
-            }
-        }
-        let manifest = serde_json::json!({ "dependencies": deps_map });
-        std::fs::write(
-            packages_dir.join("vpm-manifest.json"),
-            serde_json::to_string_pretty(&manifest).unwrap_or_default(),
-        ).ok();
-
-        if added > 0 {
-            self.log_lines.push(format!("✓ Sync complete: {} package(s) added.", added));
-        }
-    }
 
     fn project_output_dir(&self) -> PathBuf {
         if let Some(proj) = self.current_project_entry() {
@@ -1064,6 +891,10 @@ impl App {
                             ui.separator();
                             if ui.button("Dark (preset)").clicked() {
                                 self.custom_theme = CustomTheme::default_dark();
+                                let path = crate::core::app_data_dir().join("theme.json");
+                                if let Ok(json) = serde_json::to_string_pretty(&self.custom_theme) {
+                                    std::fs::write(path, json).ok();
+                                }
                             }
                             if ui.button("Light (preset)").clicked() {
                                 self.custom_theme = CustomTheme {
@@ -1072,13 +903,19 @@ impl App {
                                     text: [24, 27, 33], muted: [104, 112, 126],
                                     log: [246, 247, 249], accent: [78, 181, 79],
                                 };
+                                let path = crate::core::app_data_dir().join("theme.json");
+                                if let Ok(json) = serde_json::to_string_pretty(&self.custom_theme) {
+                                    std::fs::write(path, json).ok();
+                                }
                             }
                         });
 
                     if Self::accent_button(ui, "Open in Unity", p) && self.current_project.is_some() {
                         // Trigger a full build, then open Unity when done
-                        self.open_unity_after_build = true;
-                        self.start_build();
+                        if !self.building {
+                            self.open_unity_after_build = true;
+                            self.start_build();
+                        }
                     }
 
                     if Self::card_button(ui, "Open folder", p) && self.current_project.is_some() {
@@ -1204,6 +1041,8 @@ impl App {
                                         .find(|pr| pr.name == name)
                                         .map(|pr| pr.package_ids.clone());
                                     if let Some(ids) = preset_ids {
+                                        // Replace: clear existing selections first
+                                        self.selected_packages.clear();
                                         for id in &ids {
                                             self.selected_packages.insert(id.clone(), true);
                                         }
@@ -1508,7 +1347,7 @@ impl eframe::App for App {
 
         // Set theme visuals based on selected theme
         let p = self.palette();
-        let is_dark_theme = (self.custom_theme.win[0] as u32 + self.custom_theme.win[1] as u32 + self.custom_theme.win[2] as u32) < 384;
+        let is_dark_theme = (self.custom_theme.win[0] as u32 * 299 + self.custom_theme.win[1] as u32 * 587 + self.custom_theme.win[2] as u32 * 114) / 1000 < 128;
         let mut visuals = if is_dark_theme {
             let mut v = egui::Visuals::dark();
             v.panel_fill = p.win;
@@ -1599,59 +1438,6 @@ impl eframe::App for App {
             }
         }
 
-        // ── Frutiger Aero MAX: gradient sky→grass + big glossy bubbles ──
-        if false { // disabled — testing without bubbles
-            let screen_rect = ctx.screen_rect();
-            let painter = ctx.layer_painter(egui::LayerId::new(
-                egui::Order::Background, egui::Id::new("aero_bg")));
-
-            // Gradient: sky blue at top → soft green at bottom (like the refs)
-            let steps = 40;
-            for i in 0..steps {
-                let t = i as f32 / steps as f32;
-                let y0 = screen_rect.min.y + t * screen_rect.height();
-                let y1 = screen_rect.min.y + (t + 1.0 / steps as f32) * screen_rect.height() + 1.0;
-                // Lerp from sky blue (#87ceeb) to soft green (#90ee90)
-                let r = (135.0 + t * (144.0 - 135.0)) as u8;
-                let g = (206.0 + t * (238.0 - 206.0)) as u8;
-                let b = (235.0 + t * (144.0 - 235.0)) as u8;
-                let rect = egui::Rect::from_min_max(
-                    egui::pos2(screen_rect.min.x, y0),
-                    egui::pos2(screen_rect.max.x, y1),
-                );
-                painter.rect_filled(rect, 0.0, egui::Color32::from_rgb(r, g, b));
-            }
-
-            // Big glossy bubbles — MORE and BIGGER
-            let bubble_specs: [(f32, f32, f32); 20] = [
-                (0.05, 0.10, 90.0), (0.95, 0.08, 70.0), (0.12, 0.65, 110.0),
-                (0.88, 0.72, 85.0), (0.50, 0.03, 55.0), (0.03, 0.40, 65.0),
-                (0.97, 0.45, 100.0), (0.25, 0.88, 75.0), (0.75, 0.92, 95.0),
-                (0.18, 0.25, 50.0), (0.82, 0.30, 68.0), (0.42, 0.55, 58.0),
-                (0.60, 0.15, 45.0), (0.35, 0.78, 72.0), (0.65, 0.82, 60.0),
-                (0.08, 0.92, 48.0), (0.92, 0.88, 55.0), (0.55, 0.42, 42.0),
-                (0.28, 0.48, 63.0), (0.72, 0.55, 78.0),
-            ];
-            for &(bx, by, radius) in &bubble_specs {
-                let center = egui::pos2(
-                    screen_rect.min.x + bx * screen_rect.width(),
-                    screen_rect.min.y + by * screen_rect.height(),
-                );
-                // Outer glow ring
-                painter.circle_filled(center, radius * 1.15,
-                    egui::Color32::from_rgba_unmultiplied(200, 245, 255, 18));
-                // Main bubble body (translucent white)
-                painter.circle_filled(center, radius,
-                    egui::Color32::from_rgba_unmultiplied(255, 255, 255, 45));
-                // Inner cyan tint
-                painter.circle_filled(center, radius * 0.7,
-                    egui::Color32::from_rgba_unmultiplied(180, 240, 255, 30));
-                // Glossy highlight (top-left reflection)
-                let hl = egui::pos2(center.x - radius * 0.3, center.y - radius * 0.35);
-                painter.circle_filled(hl, radius * 0.28,
-                    egui::Color32::from_rgba_unmultiplied(255, 255, 255, 70));
-            }
-        }
 
         // Top panel
         egui::TopBottomPanel::top("top_bar").show(ctx, |ui| {
