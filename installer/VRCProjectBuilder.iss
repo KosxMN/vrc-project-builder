@@ -2,11 +2,11 @@
 ; Project Builder (Rust) — Inno Setup script
 ;
 ; Build:  ISCC installer\VRCProjectBuilder.iss
-; Output: dist\ProjectBuilderSetup-1.0.0.exe
+; Output: dist\VRCProjectBuilderSetup-1.0.0.exe
 ;
 ; Per-user install (no UAC prompt): the exe goes to
-;   %LOCALAPPDATA%\Programs\ProjectBuilder
-; App data lives in %LOCALAPPDATA%\ProjectBuilder — the uninstaller does NOT
+;   %LOCALAPPDATA%\Programs\VRCProjectBuilder
+; App data lives in %LOCALAPPDATA%\VRCProjectBuilder — the uninstaller does NOT
 ; touch it, so projects and the package cache survive uninstall.
 ; ---------------------------------------------------------------------------
 
@@ -21,7 +21,7 @@ AppId={#MyAppId}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-DefaultDirName={localappdata}\Programs\ProjectBuilder
+DefaultDirName={localappdata}\Programs\VRCProjectBuilder
 DefaultGroupName={#MyAppName}
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
